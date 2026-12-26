@@ -1245,6 +1245,18 @@
     <Target Name="BuildVideoMinerVersionResource" BeforeTargets="_PasCoreCompile" Inputs="Version.rc;Version.inc" Outputs="Version.res">
         <Exec Command="&quot;$(BDS)\bin64\cgrc.exe&quot; -c65001 -= resinator.exe Version.rc -foVersion.res"/>
     </Target>
+    <PropertyGroup>
+        <VideoMinerFFmpegDir Condition="'$(VideoMinerFFmpegDir)'==''">$(MSBuildProjectDirectory)\ffmpeg-8.1.1-full_build-shared</VideoMinerFFmpegDir>
+    </PropertyGroup>
+    <Target Name="CopyVideoMinerFFmpeg" AfterTargets="CoreBuild" Condition="'$(Platform)'=='Win64' and Exists('$(VideoMinerFFmpegDir)')">
+        <ItemGroup>
+            <VideoMinerFFmpegDll Include="avcodec-62.dll;avfilter-11.dll;avformat-62.dll;avutil-60.dll;swresample-6.dll;swscale-9.dll"/>
+        </ItemGroup>
+        <Error Condition="!Exists('$(VideoMinerFFmpegDir)\bin\%(VideoMinerFFmpegDll.Identity)')"
+               Text="FFmpeg DLL not found: $(VideoMinerFFmpegDir)\bin\%(VideoMinerFFmpegDll.Identity)"/>
+        <Copy SourceFiles="@(VideoMinerFFmpegDll->'$(VideoMinerFFmpegDir)\bin\%(Identity)')"
+              DestinationFolder="$(DCC_ExeOutput)" SkipUnchangedFiles="true"/>
+    </Target>
     <Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')"/>
     <Import Project="$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj" Condition="Exists('$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj')"/>
     <Import Project="$(MSBuildProjectName).deployproj" Condition="Exists('$(MSBuildProjectName).deployproj')"/>

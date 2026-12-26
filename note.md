@@ -116,6 +116,8 @@
 
 ## コンパイル方法
 
+FFmpeg 8.1.1 の `full_build-shared` をプロジェクト直下の `ffmpeg-8.1.1-full_build-shared` に展開すると、Win64 ビルド時に必要な DLL が EXE の隣へコピーされる。別の場所を使う場合は、MSBuild の `/p:VideoMinerFFmpegDir` に展開先を指定する。
+
 Debug Win64 ビルド例:
 
 ```powershell
@@ -133,11 +135,21 @@ cmd /c "call ""C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\rsvars.bat"" &
 ```powershell
 $env:BDS='C:\Program Files (x86)\Embarcadero\Studio\37.0'
 & 'C:\Windows\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe' `
-  'D:\DelphiProg\test\VideoMiner\VideoMiner.dproj' `
+  '.\VideoMiner.dproj' `
   /t:Build /p:Config=Debug /p:Platform=Win64
 ```
 
-文字コード確認:
+### インストーラー作成
+
+`Inno Setup 6` と FFmpeg を用意し、上の手順で Win64 Release をビルドしてから、次を実行する。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File Setup\BuildSetup.ps1
+```
+
+`Setup\Output` に `VideoMiner_Setup.exe`、`VideoMiner_Setup.zip`、`VideoMiner_Portable.zip` が出力される。FFmpeg を別の場所に展開済みなら、`-FfmpegDir` に `bin` と `LICENSE` が入ったフォルダを指定できる。
+
+### 文字コード確認
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\EnsureUtf8Bom.ps1 -Check

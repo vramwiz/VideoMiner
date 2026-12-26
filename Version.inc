@@ -1,2 +1,2 @@
-﻿#define VM_APP_VERSION "0.0.18"
-#define VM_FILE_VERSION 0,0,18,0
+﻿#define VM_APP_VERSION "0.0.19"
+#define VM_FILE_VERSION 0,0,19,0
