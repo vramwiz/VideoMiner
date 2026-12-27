@@ -102,6 +102,7 @@ type
     FTransientStatusVisible : Boolean;                           // 汎用ステータスを表示中か
     FVideoBrightness        : Single;                            // D3D 動画本体の明るさ補正
     FVideoContrast          : Single;                            // D3D 動画本体のコントラスト補正
+    FWindowRedrawPending    : Boolean;                           // ウィンドウ復元後の再描画が必要か
     FZoomCenterX            : Double;                            // ズーム表示の画像中心 X
     FZoomCenterY            : Double;                            // ズーム表示の画像中心 Y
     FZoomFrameRefreshNeeded : Boolean;                           // D3D 表示後にズーム用 CPU frame 再取得が必要か
@@ -342,6 +343,8 @@ type
     procedure PresentImmediate;
     // 再生継続中の CPU fallback としてすぐに現在フレームを表示する
     procedure PresentImmediateAsPlaybackFallback;
+    // ウィンドウ復元後に保持中のフレームを表示し直す
+    procedure RequestWindowRedraw;
     // 下側シークバーの現在位置を更新する
     procedure SetSeekProgress(PositionMs, MaxMs: Integer);
     // シークバー hover 位置の小型プレビューを表示する
@@ -2461,6 +2464,7 @@ var
   CenterOverlayDrawnByD3D: Boolean;
   D3DFrameCurrent: Boolean;
   PaintLegacyCenterOverlay: Boolean;
+  RedrawWindow: Boolean;
   SeekBarCompactStyle: Boolean;
   UsePaintBuffer: Boolean;
 begin
@@ -2477,11 +2481,13 @@ begin
     Exit;
   end;
 
+  RedrawWindow := FWindowRedrawPending;
+  FWindowRedrawPending := False;
   D3DFrameCurrent := Nv12TextureD3DFramePresented and CanUseD3DCompositedFramePresentation;
   CenterOverlayDrawnByD3D := D3DFrameCurrent;
   if (not FLiveResizeActive) and (not D3DFrameCurrent) and
      CanUseD3DCompositedFramePresentation and
-     ((FZoomScale > MIN_ZOOM) or FOverlayVisible or FSeekBarVisible or
+     (RedrawWindow or (FZoomScale > MIN_ZOOM) or FOverlayVisible or FSeekBarVisible or
       FSafeAreaVisible or
       ((FSeekBar <> nil) and FSeekBar.Dragging) or
       ((FPreviousFileButton <> nil) and FPreviousFileButton.Visible) or
@@ -2789,6 +2795,15 @@ begin
      BoolToStr(Visible, True), Handle]));
 {$ENDIF}
   Repaint;
+end;
+
+procedure TVideoMinerVideoSurface.RequestWindowRedraw;
+begin
+  // 最小化や他ウィンドウへの切り替え後も、テクスチャは再表示に使える。
+  ClearNv12TextureD3DFramePresented;
+  FPreferD3DPaintUntilTick := 0;
+  FWindowRedrawPending := True;
+  Invalidate;
 end;
 
 procedure TVideoMinerVideoSurface.MarkD3DFramePresented;

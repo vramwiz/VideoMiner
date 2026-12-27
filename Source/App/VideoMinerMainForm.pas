@@ -205,6 +205,8 @@ type
     procedure WMNavigate(var Message: TMessage); message WM_VM_NAVIGATE;
     // 通常表示時のサイズ変更を window controller へ通知する
     procedure WMSize(var Message: TWMSize); message WM_SIZE;
+    // フォームが前面へ戻ったことを window controller へ通知する
+    procedure WMActivate(var Message: TWMActivate); message WM_ACTIVATE;
     // ユーザー操作によるフォームリサイズ開始を動画表示面へ通知する
     procedure WMEnterSizeMove(var Message: TMessage); message WM_ENTERSIZEMOVE;
     // ユーザー操作によるフォームリサイズ終了を動画表示面へ通知する
@@ -1692,11 +1694,18 @@ procedure TVideoMinerMainForm.WMSize(var Message: TWMSize);
 begin
   inherited;
   if FWindowModeController <> nil then
-    FWindowModeController.HandleSize;
+    FWindowModeController.HandleSize(Message.SizeType = SIZE_MINIMIZED);
   if FThumbnailBrowserController <> nil then
     FThumbnailBrowserController.AdjustResizeEdges;
   if FFrameGuideController <> nil then
     FFrameGuideController.UpdateLayout;
+end;
+
+procedure TVideoMinerMainForm.WMActivate(var Message: TWMActivate);
+begin
+  inherited;
+  if (Message.Active <> WA_INACTIVE) and (FWindowModeController <> nil) then
+    FWindowModeController.RefreshWindowDisplay;
 end;
 
 procedure TVideoMinerMainForm.WMEnterSizeMove(var Message: TMessage);

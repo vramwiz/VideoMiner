@@ -191,6 +191,8 @@ type
     procedure PresentImmediate(Bitmap: TBitmap);
     // 再生継続中の CPU fallback としてサーフェスの現在 Bitmap を即時表示する
     procedure PresentImmediateAsPlaybackFallback(Bitmap: TBitmap);
+    // ウィンドウ復元時にサーフェスの再描画を予約する
+    procedure RequestWindowRedraw;
     // overlay のシーク進捗を更新する
     procedure SetSeekProgress(PositionMs, MaxMs: Integer);
     // シークバー hover 位置の小型プレビューを表示する
@@ -652,6 +654,12 @@ procedure TVideoMinerVideoView.PresentImmediateAsPlaybackFallback(Bitmap: TBitma
 begin
   if FSurface <> nil then
     FSurface.PresentImmediateAsPlaybackFallback;
+end;
+
+procedure TVideoMinerVideoView.RequestWindowRedraw;
+begin
+  if FSurface <> nil then
+    FSurface.RequestWindowRedraw;
 end;
 
 function FrameSignatureLogText(const Signature: TVideoMinerFrameSignature): string;

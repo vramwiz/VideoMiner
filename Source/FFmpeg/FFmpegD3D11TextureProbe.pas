@@ -170,6 +170,7 @@ type
     function EnsureProbeWindow(out ErrorMessage: string): Boolean;
     function EnsureSwapChain(out Recreated: Boolean; out ErrorMessage: string): Boolean;
     function EnsureDisplaySwapChain(out Recreated: Boolean; out ErrorMessage: string): Boolean;
+    function PresentDisplaySwapChain: Boolean;
     procedure ReleaseD3DContextReferences;
     procedure LogErrorOnce(const ErrorMessage: string);
     procedure ProbePlaneTextures(Frame: PAVFrame);
@@ -1127,6 +1128,17 @@ begin
   FDisplayHeight := FTargetHeight;
   Recreated := True;
   Result := True;
+end;
+
+function TNv12TextureProbe.PresentDisplaySwapChain: Boolean;
+var
+  Status: HRESULT;
+begin
+  Status := FDisplaySwapChain.Present(0, 0);
+  // DXGI_STATUS_OCCLUDED はエラーではないが、動画面には何も表示されていない。
+  Result := Status = S_OK;
+  if Failed(Status) then
+    LogErrorOnce(Format('Display Present failed. HRESULT=$%.8x', [Cardinal(Status)]));
 end;
 
 destructor TNv12TextureProbe.Destroy;
@@ -2877,11 +2889,12 @@ begin
 
   OverlayMs := DrawSeekBarOverlay(GlobalD3DSeekBarOverlay);
 
+  FCurrentFrameIsBgrx32 := False;
   StepWatch := TStopwatch.StartNew;
-  FDisplaySwapChain.Present(0, 0);
+  if not PresentDisplaySwapChain then
+    Exit;
   PresentMs := StepWatch.Elapsed.TotalMilliseconds;
 
-  FCurrentFrameIsBgrx32 := False;
   GlobalD3DFramePresented := True;
   Result := True;
   LogD3DMemoryUsage('present_nv12');
@@ -3018,11 +3031,12 @@ begin
 
   OverlayMs := DrawSeekBarOverlay(GlobalD3DSeekBarOverlay);
 
+  FCurrentFrameIsBgrx32 := True;
   StepWatch := TStopwatch.StartNew;
-  FDisplaySwapChain.Present(0, 0);
+  if not PresentDisplaySwapChain then
+    Exit;
   PresentMs := StepWatch.Elapsed.TotalMilliseconds;
 
-  FCurrentFrameIsBgrx32 := True;
   GlobalD3DFramePresented := True;
   Result := True;
   LogD3DMemoryUsage('present_bgrx32');
@@ -3126,7 +3140,8 @@ begin
     OverlayMs := DrawSeekBarOverlay(GlobalD3DSeekBarOverlay);
 
     StepWatch := TStopwatch.StartNew;
-    FDisplaySwapChain.Present(0, 0);
+    if not PresentDisplaySwapChain then
+      Exit;
     PresentMs := StepWatch.Elapsed.TotalMilliseconds;
 
     GlobalD3DFramePresented := True;
@@ -3192,7 +3207,8 @@ begin
   OverlayMs := DrawSeekBarOverlay(GlobalD3DSeekBarOverlay);
 
   StepWatch := TStopwatch.StartNew;
-  FDisplaySwapChain.Present(0, 0);
+  if not PresentDisplaySwapChain then
+    Exit;
   PresentMs := StepWatch.Elapsed.TotalMilliseconds;
 
   GlobalD3DFramePresented := True;

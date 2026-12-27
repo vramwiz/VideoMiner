@@ -25,6 +25,7 @@ type
     FStopPlayback       : TVideoMinerWindowModeAction;   // boss mode へ入る前に再生を止める処理
     FTitleBar           : TPanel;                        // 全画面や boss mode で表示を切り替える独自タイトルバー
     FVideoView          : TVideoMinerVideoView;          // 表示モードを動画サーフェスへ伝える窓口
+    FWasMinimized       : Boolean;                       // 直前のサイズ通知が最小化だったか
   public
     // 操作対象コントロールと、必要なアプリ側 callback を受け取る
     constructor Create(Form: TCustomForm; TitleBar: TPanel;
@@ -42,11 +43,13 @@ type
     procedure ExitFullScreen;
     // フォーム移動時に通常ウィンドウ位置を更新する
     procedure HandleMove;
-    // フォームサイズ変更時にボタン表示、リサイズエッジ、位置記憶を更新する
-    procedure HandleSize;
+    // フォームサイズ変更と最小化からの復元を処理する
+    procedure HandleSize(Minimized: Boolean);
     // 枠なしフォームの端/角リサイズ用 hit-test を補完する
     procedure HitTestBorderlessResize(const ScreenPoint: TPoint;
       var HitTestResult: LRESULT);
+    // 前面表示に戻った動画面の再描画を予約する
+    procedure RefreshWindowDisplay;
     // 終了時に保存すべき通常ウィンドウ位置を確定して設定へ書き込む
     procedure SaveWindowBounds;
     // 独自全画面表示を切り替える
@@ -174,11 +177,15 @@ begin
     FNormalWindowBounds);
 end;
 
-procedure TVideoMinerWindowModeController.HandleSize;
+procedure TVideoMinerWindowModeController.HandleSize(Minimized: Boolean);
+var
+  Restored: Boolean;
 begin
   if not FormUsable(FForm) then
     Exit;
 
+  Restored := FWasMinimized and (not Minimized);
+  FWasMinimized := Minimized;
   UpdateMaximizeButton;
   if FTitleBar <> nil then
     TResizeEdgeHelper.AdjustEdges(FTitleBar);
@@ -186,6 +193,8 @@ begin
     TResizeEdgeHelper.AdjustEdges(FVideoView.SurfaceControl);
   VideoMinerWindowChrome.RememberNormalWindowBounds(FForm, FFullScreen,
     FNormalWindowBounds);
+  if Restored then
+    RefreshWindowDisplay;
 end;
 
 procedure TVideoMinerWindowModeController.HitTestBorderlessResize(
@@ -196,6 +205,13 @@ begin
 
   VideoMinerWindowChrome.HitTestBorderlessResize(FForm, FFullScreen,
     VIDEO_MINER_RESIZE_BORDER, ScreenPoint, HitTestResult);
+end;
+
+procedure TVideoMinerWindowModeController.RefreshWindowDisplay;
+begin
+  if FormUsable(FForm) and FForm.HandleAllocated and
+     (not IsIconic(FForm.Handle)) and (FVideoView <> nil) then
+    FVideoView.RequestWindowRedraw;
 end;
 
 procedure TVideoMinerWindowModeController.SaveWindowBounds;
